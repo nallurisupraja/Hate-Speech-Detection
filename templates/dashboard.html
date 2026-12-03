@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="card-title-row">
+  <div>
+    <span class="eyebrow">Overview</span>
+    <h1 style="margin-top:2px;">Welcome back, {{ current_user.username }}</h1>
+  </div>
+  <a class="btn" href="{{ url_for('main.screen') }}">+ New screening</a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-tile">
+    <div class="stat-num">{{ total }}</div>
+    <div class="stat-label">Total cases</div>
+  </div>
+  <div class="stat-tile tile-danger">
+    <div class="stat-num">{{ flagged }}</div>
+    <div class="stat-label">Flagged — hate speech</div>
+  </div>
+  <div class="stat-tile tile-warning">
+    <div class="stat-num">{{ offensive }}</div>
+    <div class="stat-label">Offensive</div>
+  </div>
+  <div class="stat-tile tile-success">
+    <div class="stat-num">{{ cleared }}</div>
+    <div class="stat-label">Cleared</div>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <div class="card chart-card">
+    <h3>Screenings — last 14 days</h3>
+    <canvas id="trendChart"></canvas>
+  </div>
+  <div class="card chart-card">
+    <h3>Verdict breakdown</h3>
+    <canvas id="distChart"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <span class="eyebrow">Model on file</span>
+  <p class="mono" style="margin:6px 0 0; color:var(--text);">
+    {{ classifier_meta.best_model }} · macro-F1
+    {{ "%.3f"|format(classifier_meta.all_results[classifier_meta.best_model].macro_f1) }}
+    on a {{ classifier_meta.n_test }}-case holdout · avg. confidence {{ avg_confidence }}%
+  </p>
+</div>
+
+<div class="card-title-row" style="margin-top:8px;">
+  <h2 style="margin:0;">Recent cases</h2>
+  <a href="{{ url_for('main.history') }}" style="font-size:0.85rem; font-weight:600;">View all →</a>
+</div>
+
+{% if recent_cases %}
+<div class="card" style="padding:6px 20px;">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Case</th>
+      <th>Source</th>
+      <th>Transcript</th>
+      <th>Verdict</th>
+      <th>Logged</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for case in recent_cases %}
+    <tr onclick="window.location='{{ url_for('main.case_detail', case_number=case.case_number) }}'">
+      <td class="cell-id">{{ case.case_number }}</td>
+      <td class="cell-mono">{{ case.source_type }}</td>
+      <td><span class="transcript-snip">{{ case.transcript }}</span></td>
+      <td><span class="badge {{ case.badge_class() }}">{{ case.verdict() }}</span></td>
+      <td class="cell-mono">{{ case.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card empty-state">
+  <p style="margin:0;">No cases logged yet. Run your first screening to populate the dashboard.</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const trendData = {{ trend_chart|tojson }};
+  const distData = {{ distribution_chart|tojson }};
+  console.log("Chart:", typeof Chart);
+  console.log("Trend:", trendData);
+  console.log("Distribution:", distData);
+  const shortLabels = trendData.labels.map(d => {
+    const parts = d.split('-');
+    return parts[1] + '/' + parts[2];
+  });
+
+  new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+      labels: shortLabels,
+      datasets: [
+        { label: 'Flagged', data: trendData.hate_speech, backgroundColor: '#DC2626', stack: 's' },
+        { label: 'Offensive', data: trendData.offensive, backgroundColor: '#B45309', stack: 's' },
+        { label: 'Cleared', data: trendData.neutral, backgroundColor: '#15803D', stack: 's' },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { family: 'Inter', size: 11 } } } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+        y: { stacked: true, beginAtZero: true, ticks: { precision: 0, font: { family: 'JetBrains Mono', size: 10 } } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('distChart'), {
+    type: 'doughnut',
+    data: {
+      labels: distData.labels,
+      datasets: [{
+        data: distData.values,
+        backgroundColor: ['#DC2626', '#B45309', '#15803D'],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '68%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { family: 'Inter', size: 11 } } } }
+    }
+  });
+</script>
+{% endblock %}

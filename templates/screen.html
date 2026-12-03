@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+{% block title %}New Screening{% endblock %}
+{% block page_title %}New Screening{% endblock %}
+{% block content %}
+
+<span class="eyebrow">Intake</span>
+<h1>Run a new screening</h1>
+
+{% if result_case %}
+<div class="card">
+  <div class="case-head">
+    <div style="flex:1; min-width:260px;">
+      <span class="eyebrow">Case {{ result_case.case_number }}</span>
+      <div class="transcript-block" style="margin-top:8px;">{{ result_case.transcript }}</div>
+      <div class="meta-row">
+        <div class="meta-item">
+          <span class="eyebrow">Classification</span>
+
+          {% if result_case.predicted_label == "hate_speech" %}
+
+              <span class="badge badge-danger badge-lg">
+                  🚩 FLAGGED
+              </span>
+
+              <div class="alert alert-danger mt-2">
+                  <strong>Review Required</strong><br>
+                  This content contains language that may promote hate speech.
+                  Human review is recommended before sharing or publishing.
+              </div>
+
+          {% elif result_case.predicted_label == "offensive" %}
+
+              <span class="badge badge-warning badge-lg">
+                  ⚠ OFFENSIVE
+              </span>
+
+              <div class="alert alert-warning mt-2">
+                  <strong>Warning</strong><br>
+                  This content contains offensive or inappropriate language.
+                  Consider revising the text before using it.
+              </div>
+
+          {% else %}
+
+              <span class="badge badge-success badge-lg">
+                  ✔ NEUTRAL
+              </span>
+
+              <div class="alert alert-success mt-2">
+                  <strong>Approved</strong><br>
+                  No harmful language was detected.
+                  The content appears suitable for communication.
+              </div>
+
+          {% endif %}
+      </div>
+        <div class="meta-item">
+          <span class="eyebrow">Model</span>
+          <span class="value">{{ result_case.model_used }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="eyebrow">Source</span>
+          <span class="value">{{ result_case.source_type }}</span>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <a class="btn btn-outline btn-sm" href="{{ url_for('main.case_detail', case_number=result_case.case_number) }}">View full case →</a>
+      </div>
+    </div>
+
+    <div class="gauge-wrap">
+      <svg viewBox="0 0 120 120">
+        <circle class="gauge-track" cx="60" cy="60" r="{{ gauge_radius }}"></circle>
+        <circle class="gauge-fill {{ result_case.badge_class()|replace('badge-','gauge-') }}"
+                cx="60" cy="60" r="{{ gauge_radius }}"
+                stroke-dasharray="{{ gauge_circumference }}"
+                stroke-dashoffset="{{ gauge_offset }}"></circle>
+      </svg>
+      <div class="gauge-label">
+        <span class="gauge-pct">{{ result_case.confidence }}%</span>
+        <span class="gauge-caption">confidence</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="POST" enctype="multipart/form-data" novalidate id="screen-form">
+    {{ form.hidden_tag() }}
+
+    {{ form.transcript_text.label }}
+    {{ form.transcript_text(placeholder="Paste or type a transcript to screen directly...", class="mono-input") }}
+    {% for error in form.transcript_text.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    <div class="divider-or">or attach audio</div>
+
+    {{ form.audio_file.label }}
+    {{ form.audio_file() }}
+    <p class="help-text">Accepted: wav, mp3, m4a, ogg, webm, flac. Transcribed automatically before screening.</p>
+    {% for error in form.audio_file.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    <div class="record-widget">
+      <button type="button" class="btn btn-outline" id="rec-toggle">● Use microphone</button>
+      <span id="rec-status">not listening</span>
+    </div>
+    <p class="help-text" id="rec-support-note"></p>
+
+    <div style="margin-top:24px;">
+      {{ form.submit(class="btn btn-block") }}
+    </div>
+  </form>
+</div>
+<div class="card mt-3">
+
+    <h4>Original Text</h4>
+
+    <div class="transcript-block">
+        {{ result_case.transcript }}
+    </div>
+
+    {% if result_case.predicted_label != "neutral" %}
+
+    <h4 class="mt-4">Suggested Neutral Version</h4>
+
+    <div class="transcript-block bg-light">
+        {{ result_case.sanitized_text }}
+    </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const toggleBtn = document.getElementById("rec-toggle");
+    const statusEl = document.getElementById("rec-status");
+    const supportNote = document.getElementById("rec-support-note");
+    const textArea = document.querySelector('textarea[name="transcript_text"]');
+    const fileInput = document.querySelector('input[type="file"]');
+    const form = document.getElementById("screen-form");
+
+    const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    console.log("SpeechRecognition:", SpeechRecognition);
+    console.log("MediaDevices:", navigator.mediaDevices);
+
+    // ======================================================
+    // Browser supports SpeechRecognition
+    // ======================================================
+
+    if (SpeechRecognition) {
+
+        supportNote.innerHTML =
+            "🎤 Speak naturally. Your speech will be converted to text automatically.";
+
+        const recognition = new SpeechRecognition();
+
+        recognition.lang = "en-US";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+
+        let finalTranscript = "";
+        let listening = false;
+
+        recognition.onstart = () => {
+            console.log("Recognition Started");
+            listening = true;
+            toggleBtn.innerHTML = "■ Stop";
+            statusEl.innerHTML =
+                '<span class="rec-dot live"></span> Listening...';
+        };
+
+        recognition.onaudiostart = () => {
+            console.log("Audio Started");
+        };
+
+        recognition.onspeechstart = () => {
+            console.log("Speech Started");
+        };
+
+        recognition.onresult = (event) => {
+
+            let interim = "";
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+
+                const text = event.results[i][0].transcript;
+
+                if (event.results[i].isFinal)
+                    finalTranscript += text + " ";
+                else
+                    interim += text;
+
+            }
+
+            textArea.value = (finalTranscript + interim).trim();
+
+        };
+
+        recognition.onerror = (event) => {
+
+            console.error(event);
+
+            listening = false;
+
+            toggleBtn.innerHTML = "● Use Microphone";
+
+            switch (event.error) {
+
+                case "not-allowed":
+                    statusEl.innerHTML = "❌ Microphone permission denied";
+                    break;
+
+                case "audio-capture":
+                    statusEl.innerHTML = "❌ No microphone detected";
+                    break;
+
+                case "network":
+                    statusEl.innerHTML =
+                        "❌ Network error while using speech recognition";
+                    break;
+
+                case "no-speech":
+                    statusEl.innerHTML =
+                        "⚠ No speech detected. Please try again.";
+                    break;
+
+                default:
+                    statusEl.innerHTML = "❌ " + event.error;
+            }
+
+        };
+
+        recognition.onend = () => {
+
+            console.log("Recognition Ended");
+
+            listening = false;
+
+            toggleBtn.innerHTML = "● Use Microphone";
+
+            if (textArea.value.trim().length > 0) {
+
+                statusEl.innerHTML = "Analyzing...";
+
+                form.submit();
+
+            } else {
+
+                statusEl.innerHTML = "Not Listening";
+
+            }
+
+        };
+
+        toggleBtn.addEventListener("click", async () => {
+
+            if (!listening) {
+
+                finalTranscript = "";
+                textArea.value = "";
+
+                try {
+
+                    const stream =
+                        await navigator.mediaDevices.getUserMedia({
+                            audio: true
+                        });
+
+                    stream.getTracks().forEach(track => track.stop());
+
+                    recognition.start();
+
+                }
+                catch (err) {
+
+                    console.error(err);
+
+                    statusEl.innerHTML =
+                        "❌ Microphone permission denied";
+
+                }
+
+            }
+            else {
+
+                recognition.stop();
+
+            }
+
+        });
+
+    }
+
+    // ======================================================
+    // Browser doesn't support SpeechRecognition
+    // ======================================================
+
+    else {
+
+        supportNote.innerHTML =
+            "🎤 Browser speech recognition unavailable. Audio will be uploaded for server transcription.";
+
+        toggleBtn.innerHTML = "● Record Audio";
+
+        let recorder;
+        let chunks = [];
+        let recording = false;
+
+        toggleBtn.addEventListener("click", async () => {
+
+            if (!recording) {
+
+                try {
+
+                    const stream =
+                        await navigator.mediaDevices.getUserMedia({
+                            audio: true
+                        });
+
+                    recorder = new MediaRecorder(stream);
+
+                    chunks = [];
+
+                    recorder.ondataavailable = e => {
+
+                        if (e.data.size > 0)
+                            chunks.push(e.data);
+
+                    };
+
+                    recorder.onstop = () => {
+
+                        const blob =
+                            new Blob(chunks, {type:"audio/webm"});
+
+                        const file =
+                            new File(
+                                [blob],
+                                "recording.webm",
+                                {type:"audio/webm"}
+                            );
+
+                        const dt = new DataTransfer();
+
+                        dt.items.add(file);
+
+                        fileInput.files = dt.files;
+
+                        statusEl.innerHTML =
+                            "✔ Recording Ready";
+
+                        stream.getTracks().forEach(t => t.stop());
+
+                    };
+
+                    recorder.start();
+
+                    recording = true;
+
+                    toggleBtn.innerHTML = "■ Stop Recording";
+
+                    statusEl.innerHTML =
+                        '<span class="rec-dot live"></span> Recording...';
+
+                }
+                catch(err){
+
+                    console.error(err);
+
+                    statusEl.innerHTML =
+                        "❌ Cannot access microphone";
+
+                }
+
+            }
+
+            else{
+
+                recorder.stop();
+
+                recording = false;
+
+                toggleBtn.innerHTML = "● Record Audio";
+
+            }
+
+        });
+
+    }
+
+});
+</script>
+{% endblock %}

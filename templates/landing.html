@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Hate Speech Detection{% endblock %}
+{% block public_content %}
+
+<section class="hero">
+  <div>
+    <span class="eyebrow">Speech-to-text content screening</span>
+    <h1>Detect hate speech in spoken audio, automatically.</h1>
+    <p class="hero-lede">
+      Transcribe a recording or paste a transcript, and a trained
+      classifier scores it in real time as hate speech, offensive, or
+      neutral — logged as a case with a full confidence breakdown you
+      can audit later.
+    </p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('auth.register') }}">Create an account</a>
+      <a class="btn btn-outline" href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+
+  <div class="hero-panel">
+    <span class="eyebrow">Case HSD-000482</span>
+    <div class="transcript-block">"...all of them should just go back where they came from..."</div>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
+      <span class="badge badge-danger badge-lg">Flagged</span>
+      <span class="mono" style="color:var(--text-faint); font-size:0.8rem;">confidence 96.2%</span>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <div class="feature-card">
+    <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z"/><path d="M19 11a7 7 0 01-14 0"/><path d="M12 18v3"/></svg></div>
+    <h3>Speech-to-text intake</h3>
+    <p>Live in-browser transcription while you talk, or upload an audio
+      file for server-side transcription.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg></div>
+    <h3>Multi-model classifier</h3>
+    <p>Trained on TF-IDF features across several candidate models, with
+      the best performer auto-selected by macro-F1.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></div>
+    <h3>Case history &amp; analytics</h3>
+    <p>Every screening is logged with a confidence breakdown, and a
+      dashboard tracks volume and verdicts over time.</p>
+  </div>
+</section>
+
+{% endblock %}

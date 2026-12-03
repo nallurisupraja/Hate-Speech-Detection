@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Case History{% endblock %}
+{% block page_title %}Case History{% endblock %}
+{% block content %}
+
+<span class="eyebrow">Full record</span>
+<h1>Case history</h1>
+
+<div class="filter-tabs">
+  <a class="filter-tab {% if label_filter == 'all' %}active{% endif %}" href="{{ url_for('main.history') }}">All</a>
+  <a class="filter-tab {% if label_filter == 'hate_speech' %}active{% endif %}" href="{{ url_for('main.history', label='hate_speech') }}">Flagged</a>
+  <a class="filter-tab {% if label_filter == 'offensive' %}active{% endif %}" href="{{ url_for('main.history', label='offensive') }}">Offensive</a>
+  <a class="filter-tab {% if label_filter == 'neutral' %}active{% endif %}" href="{{ url_for('main.history', label='neutral') }}">Cleared</a>
+</div>
+
+{% if cases %}
+<div class="card" style="padding:6px 20px;">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Case</th>
+      <th>Source</th>
+      <th>Transcript</th>
+      <th>Verdict</th>
+      <th>Confidence</th>
+      <th>Logged</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for case in cases %}
+    <tr onclick="window.location='{{ url_for('main.case_detail', case_number=case.case_number) }}'">
+      <td class="cell-id">{{ case.case_number }}</td>
+      <td class="cell-mono">{{ case.source_type }}</td>
+      <td><span class="transcript-snip">{{ case.transcript }}</span></td>
+      <td><span class="badge {{ case.badge_class() }}">{{ case.verdict() }}</span></td>
+      <td class="cell-mono">{{ case.confidence }}%</td>
+      <td class="cell-mono">{{ case.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card empty-state">
+  <p style="margin:0;">No cases match this filter yet.</p>
+</div>
+{% endif %}
+
+{% endblock %}

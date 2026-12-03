@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block public_content %}
+<div class="card card-narrow">
+  <span class="eyebrow">Create account</span>
+  <h2>Open a reviewer account</h2>
+
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+
+    {{ form.username.label }}
+    {{ form.username(placeholder="e.g. rverdi") }}
+    {% for error in form.username.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    {{ form.email.label }}
+    {{ form.email(placeholder="you@example.com") }}
+    {% for error in form.email.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    {{ form.password.label }}
+    {{ form.password(placeholder="At least 8 characters") }}
+    {% for error in form.password.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    {{ form.confirm_password.label }}
+    {{ form.confirm_password(placeholder="Repeat password") }}
+    {% for error in form.confirm_password.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    <div style="margin-top:22px;">
+      {{ form.submit(class="btn btn-block") }}
+    </div>
+  </form>
+
+  <p class="badge-note">You'll be issued a reviewer ID on signup.<br>
+    Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p>
+</div>
+{% endblock %}

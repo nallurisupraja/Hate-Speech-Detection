@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Case {{ case.case_number }}{% endblock %}
+{% block page_title %}Case {{ case.case_number }}{% endblock %}
+{% block content %}
+
+<a href="{{ url_for('main.history') }}" style="font-size:0.85rem; font-weight:600;">← Case history</a>
+
+<div class="card" style="margin-top:14px;">
+  <div class="case-head">
+    <div style="flex:1; min-width:260px;">
+      <span class="eyebrow">Case number</span>
+      <h1 style="margin-top:2px;">{{ case.case_number }}</h1>
+      <span class="badge {{ case.badge_class() }} badge-lg">{{ case.verdict() }}</span>
+
+      <div style="margin-top:20px;">
+        <span class="eyebrow">Transcript</span>
+        <div class="transcript-block" style="margin-top:8px;">{{ case.transcript }}</div>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-item">
+          <span class="eyebrow">Model used</span>
+          <span class="value">{{ case.model_used }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="eyebrow">Source type</span>
+          <span class="value">{{ case.source_type }}{% if case.original_filename %} ({{ case.original_filename }}){% endif %}</span>
+        </div>
+        <div class="meta-item">
+          <span class="eyebrow">Logged</span>
+          <span class="value">{{ case.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</span>
+        </div>
+        <div class="meta-item">
+          <span class="eyebrow">Reviewer</span>
+          <span class="value">{{ case.user.reviewer_id }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="gauge-wrap">
+      <svg viewBox="0 0 120 120">
+        <circle class="gauge-track" cx="60" cy="60" r="{{ gauge_radius }}"></circle>
+        <circle class="gauge-fill {{ case.badge_class()|replace('badge-','gauge-') }}"
+                cx="60" cy="60" r="{{ gauge_radius }}"
+                stroke-dasharray="{{ gauge_circumference }}"
+                stroke-dashoffset="{{ gauge_offset }}"></circle>
+      </svg>
+      <div class="gauge-label">
+        <span class="gauge-pct">{{ case.confidence }}%</span>
+        <span class="gauge-caption">confidence</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Class probability distribution</h3>
+  <div id="dist-rows"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dist = {{ distribution_json|safe }};
+  const meta = {
+    hate_speech: { label: 'Hate speech', color: '#DC2626' },
+    offensive: { label: 'Offensive', color: '#B45309' },
+    neutral: { label: 'Neutral', color: '#15803D' },
+  };
+  const container = document.getElementById('dist-rows');
+  Object.keys(meta).forEach((key) => {
+    const pct = dist[key] || 0;
+    const row = document.createElement('div');
+    row.className = 'dist-row';
+    row.innerHTML = `
+      <span class="dist-label">${meta[key].label}</span>
+      <span class="dist-bar-track"><span class="dist-bar-fill" style="width:${pct}%; background:${meta[key].color};"></span></span>
+      <span class="dist-value">${pct}%</span>
+    `;
+    container.appendChild(row);
+  });
+</script>
+{% endblock %}

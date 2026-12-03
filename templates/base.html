@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Hate Speech Detection{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-bg">
+
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">HS</div>
+      <div class="brand-text">
+        <div class="brand-title">Hate Speech Detection</div>
+        <div class="brand-sub">Speech Screening System</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+        Dashboard
+      </a>
+      <a class="nav-link {% if request.endpoint == 'main.screen' %}active{% endif %}" href="{{ url_for('main.screen') }}">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z"/><path d="M19 11a7 7 0 01-14 0"/><path d="M12 18v3"/></svg></span>
+        New Screening
+      </a>
+      <a class="nav-link {% if request.endpoint in ['main.history', 'main.case_detail'] %}active{% endif %}" href="{{ url_for('main.history') }}">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+        Case History
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ current_user.username[:2].upper() }}</div>
+        <div class="user-meta">
+          <div class="user-name">{{ current_user.username }}</div>
+          <div class="user-id">{{ current_user.reviewer_id }}</div>
+        </div>
+      </div>
+      <a class="signout-link" href="{{ url_for('auth.logout') }}">Sign out →</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">{% block page_title %}{% endblock %}</span>
+      <span class="eyebrow">model: {{ classifier_name }}</span>
+    </div>
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flashes">
+            {% for category, message in messages %}
+              <li class="flash flash-{{ category }}">{{ message }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+{% else %}
+
+<nav class="public-nav">
+  <div class="public-nav-inner">
+    <a href="{{ url_for('main.landing') }}" style="display:flex; align-items:center; gap:10px; text-decoration:none;">
+      <div class="brand-mark">HS</div>
+      <span style="font-weight:700; color:var(--text); font-size:0.95rem;">Hate Speech Detection</span>
+    </a>
+    <div style="display:flex; gap:10px;">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-sm" href="{{ url_for('auth.register') }}">Get started</a>
+    </div>
+  </div>
+</nav>
+
+<main class="public-shell" style="padding-top:8px;">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul class="flashes" style="margin-top:18px;">
+        {% for category, message in messages %}
+          <li class="flash flash-{{ category }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+  {% block public_content %}{% endblock %}
+</main>
+
+{% endif %}
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

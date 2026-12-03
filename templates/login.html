@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block public_content %}
+<div class="card card-narrow">
+  <span class="eyebrow">Sign in</span>
+  <h2>Welcome back</h2>
+
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+
+    {{ form.email.label }}
+    {{ form.email(placeholder="you@example.com") }}
+    {% for error in form.email.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    {{ form.password.label }}
+    {{ form.password(placeholder="Your password") }}
+    {% for error in form.password.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+    <div style="margin-top:22px;">
+      {{ form.submit(class="btn btn-block") }}
+    </div>
+  </form>
+
+  <p class="badge-note">No account yet? <a href="{{ url_for('auth.register') }}">Create one</a>.</p>
+</div>
+{% endblock %}
